@@ -1,0 +1,12 @@
+#!/bin/sh
+mount -t proc none /proc
+mount -t sysfs none /sys
+
+ip link set eth0 up
+ip addr add 10.0.2.15/24 dev eth0
+ip route add default via 10.0.2.2 dev eth0
+echo "nameserver 10.0.2.3" > /etc/resolv.conf
+
+mkdir -p /www
+[ -f /www/index.html ] || echo '<h1>Hello from QEMU Linux</h1>' > /www/index.html
+httpd -c /etc/httpd.conf -p 8080 -h /www

@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Embedded Linux Control Panel</title>
+  <style>
+    :root { --bg:#edf2fb; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --primary:#2563eb; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background: linear-gradient(120deg, #eef3fb, #e7eefb); color:var(--ink); }
+    .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .title { font-size: 30px; font-weight: 700; margin: 0 0 14px 0; }
+    .subtitle { color: var(--muted); margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(260px,1fr)); gap: 14px; }
+    .card { background: var(--card); border-radius: 14px; box-shadow: 0 8px 24px rgba(15,23,42,.08); border: 1px solid #e5e7eb; padding: 14px; }
+    .card h3 { margin: 0 0 8px 0; }
+    .help { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+    .row { display:flex; gap:8px; margin-bottom:8px; }
+    input { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-size:14px; }
+    button { border:0; border-radius:8px; padding:9px 12px; background: var(--primary); color:#fff; cursor:pointer; font-weight:600; }
+    button.gray { background:#475569; }
+    .out { margin-top:14px; background:#0b1220; color:#dbeafe; border-radius:10px; padding:12px; min-height:260px; overflow:auto; white-space:pre-wrap; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">Embedded Linux Control Panel</h1>
+    <div class="subtitle">QEMU ARM64 + BusyBox + CGI</div>
+
+    <div class="grid">
+      <section class="card">
+        <h3>系统信息</h3>
+        <div class="help">查看内核、内存、网络和路由。</div>
+        <button onclick="loadSysInfo()">查看系统信息</button>
+      </section>
+
+      <section class="card">
+        <h3>终端（受控）</h3>
+        <div class="help">输入命令并执行（白名单保护）。</div>
+        <div class="row">
+          <input id="cmd" value="ls /" placeholder="例如: ls / 或 free -h" />
+        </div>
+        <button onclick="runCmd()">执行命令</button>
+      </section>
+
+      <section class="card">
+        <h3>文件浏览（只读）</h3>
+        <div class="help">浏览目录和查看文件内容。</div>
+        <div class="row">
+          <input id="dirPath" value="/" placeholder="目录，如 /etc" />
+          <button class="gray" onclick="listDir()">列目录</button>
+        </div>
+        <div class="row">
+          <input id="filePath" value="/etc/init.d/rcS" placeholder="文件，如 /etc/init.d/rcS" />
+          <button class="gray" onclick="readFile()">读文件</button>
+        </div>
+      </section>
+    </div>
+
+    <pre id="out" class="out">请选择一个功能...</pre>
+  </div>
+
+  <script>
+    const out = document.getElementById('out');
+    const enc = encodeURIComponent;
+
+    async function call(url, loading) {
+      out.textContent = loading || '加载中...';
+      try {
+        const r = await fetch(url);
+        out.textContent = await r.text();
+      } catch (e) {
+        out.textContent = '请求失败: ' + e;
+      }
+    }
+
+    function loadSysInfo() {
+      call('/cgi-bin/sysinfo.sh', '加载系统信息中...');
+    }
+
+    function runCmd() {
+      const cmd = document.getElementById('cmd').value.trim();
+      if (!cmd) { out.textContent = '请输入命令'; return; }
+      call('/cgi-bin/cmd.sh?cmd=' + enc(cmd), '执行命令中...');
+    }
+
+    function listDir() {
+      const p = document.getElementById('dirPath').value.trim() || '/';
+      call('/cgi-bin/listdir.sh?path=' + enc(p), '读取目录中...');
+    }
+
+    function readFile() {
+      const p = document.getElementById('filePath').value.trim();
+      if (!p) { out.textContent = '请输入文件路径'; return; }
+      call('/cgi-bin/readfile.sh?path=' + enc(p), '读取文件中...');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+downloads/
+toolchain/
+src/linux-5.10/
+src/busybox-1.35.0/
+src/initramfs.cpio
+*.o
+*.ko
+*.a
+*.cmd
+*.tmp
+*.log
